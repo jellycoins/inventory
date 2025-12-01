@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple Inventory</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 2rem auto; }
+    h1 { font-size: 1.4rem; }
+    label { display: block; margin-top: 0.5rem; }
+    input { padding: 0.3rem; margin-top: 0.2rem; width: 100%; }
+    button { padding: 0.4rem 0.8rem; margin-top: 0.8rem; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; }
+    th { background: #f5f5f5; }
+    .actions button { margin-right: 0.3rem; }
+  </style>
+</head>
+<body>
+  <h1>Inventory</h1>
+
+  <div>
+    <label>
+      SKU
+      <input id="skuInput" type="text" />
+    </label>
+    <label>
+      Quantity
+      <input id="qtyInput" type="number" />
+    </label>
+    <button id="saveBtn">Add / Update</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Quantity</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="inventoryBody"></tbody>
+  </table>
+
+  <script>
+    const STORAGE_KEY = "simple_inventory_v1";
+
+    function loadInventory() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return {};
+      }
+    }
+
+    function saveInventory(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function renderTable() {
+      const data = loadInventory();
+      const tbody = document.getElementById("inventoryBody");
+      tbody.innerHTML = "";
+      Object.entries(data).forEach(([sku, qty]) => {
+        const tr = document.createElement("tr");
+
+        const tdSku = document.createElement("td");
+        tdSku.textContent = sku;
+
+        const tdQty = document.createElement("td");
+        tdQty.textContent = qty;
+
+        const tdActions = document.createElement("td");
+        tdActions.className = "actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => {
+          document.getElementById("skuInput").value = sku;
+          document.getElementById("qtyInput").value = qty;
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => {
+          const inv = loadInventory();
+          delete inv[sku];
+          saveInventory(inv);
+          renderTable();
+        };
+
+        tdActions.appendChild(editBtn);
+        tdActions.appendChild(deleteBtn);
+
+        tr.appendChild(tdSku);
+        tr.appendChild(tdQty);
+        tr.appendChild(tdActions);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("saveBtn").onclick = () => {
+      const sku = document.getElementById("skuInput").value.trim();
+      const qtyStr = document.getElementById("qtyInput").value.trim();
+      if (!sku) { alert("SKU is required"); return; }
+      const qty = Number(qtyStr);
+      if (Number.isNaN(qty)) { alert("Quantity must be a number"); return; }
+
+      const inv = loadInventory();
+      inv[sku] = qty;
+      saveInventory(inv);
+      document.getElementById("skuInput").value = "";
+      document.getElementById("qtyInput").value = "";
+      renderTable();
+    };
+
+    renderTable();
+  </script>
+</body>
+</html>
